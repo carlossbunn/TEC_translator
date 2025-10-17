@@ -1,0 +1,109 @@
+radutor de Máquinas de Turing (Sipser ⇄ Duplamente Infinita)
+
+Este projeto implementa um tradutor de modelos de Máquina de Turing compatível com o simulador online de Turing:
+http://morphett.info/turing/turing.html
+
+O programa lê um arquivo de entrada com o cabeçalho do modelo (;S ou ;I) e as transições no formato do simulador e gera um arquivo de saída para o modelo oposto, preservando o formato de transições e aceitando movimento estacionário (s).
+
+Entrada: ;S (Sipser: fita com início à esquerda) ou ;I (fita duplamente infinita)
+
+Saída: modelo oposto ao da entrada
+
+Estado inicial: sempre 0 (conforme enunciado)
+
+Linguagem: reconhecimento sobre {0,1} (entrada e saída)
+
+SO alvo: Ubuntu 22.04.4 LTS 64 bits
+
+Mudanças de nomes (variáveis/estados)
+
+A pedido, renomeamos estados auxiliares para nomes mais claros e descritivos:
+
+Antes	Agora	Motivação
+a1	dispatch	Estado de despacho/encaminhamento inicial
+passa0	scan0	“Varre” (scan) em contexto relacionado a símbolo 0
+passa1	scan1	“Varre” (scan) em contexto relacionado a símbolo 1
+passaHash	scanHash	Varredura até/através do marcador #
+passaHashBranco	scanHashBlank	Varredura após # em região de brancos (_)
+
+Outros rótulos auxiliares usados
+
+Além dos acima, há estados auxiliares que já existiam/foram padronizados:
+
+Rótulo	Papel
+markEnd	Marca final/seção-alvo da varredura (antes: marcaFim)
+returnStart	Retorna à posição inicial/lado esquerdo (antes: retornaInicio)
+espacoDireitaX	Pequena rotina para “salto à direita com espaço”, por símbolo X
+retorna	Sufixo de retorno (ex.: 0retornaq) para reposicionar o cabeçote
+ini	Rótulo temporário para “estado inicial” durante certas transformações
+
+Formato dos arquivos
+
+Primeira linha: comentário com ;S ou ;I (modelo do arquivo).
+O tradutor troca este cabeçalho para gerar o modelo oposto.
+
+Demais linhas: exclusivamente transições no formato:
+<current state> <current symbol> <new symbol> <direction> <new state>
+Direções suportadas: l (esquerda), r (direita), s (estacionário).
+
+Estado inicial: 0.
+
+Alfabeto de entrada: {0,1} (você pode usar símbolos auxiliares como #, &, etc., na saída, se necessário).
+
+Como funciona o código
+
+A lógica principal está em traduzir_modelo_oposto(input_path, output_path):
+
+Leitura & validação do cabeçalho
+
+Verifica se a primeira linha começa com ;S ou ;I.
+
+Gera o cabeçalho oposto (;S ↔ ;I) para a saída.
+
+Normalização do corpo
+
+Remove comentários (exceto a primeira linha, que é o cabeçalho).
+
+Remove linhas em branco e espaços extras.
+
+Mantém apenas transições no formato de 5 tokens (estado, símbolo atual, símbolo escrito, direção, novo estado).
+
+Garante o estado inicial 0 (converte ini→0 se aparecer).
+
+Conversão específica por modelo
+
+Se a entrada é ;S, chama a rotina sipser_machine (Sipser → Infinita).
+
+Se a entrada é ;I, chama escreve_multiplas (Infinita → Sipser), que por sua vez usa rotina_duplamente para preparar rótulos auxiliares e padrões.
+
+Limpeza final
+
+Reaplica a normalização para garantir que o arquivo final tenha somente o cabeçalho e transições válidas.
+
+Garante que a primeira linha seja o novo cabeçalho oposto.
+
+Funções principais
+
+normalizar_transicoes(...)
+Higieniza as linhas (comentários/espços) e verifica formato das transições.
+
+trocar_modelo_cabecalho(...)
+Recebe ;S ou ;I e retorna o oposto.
+
+garantir_estado_inicial_zero(...)
+Conserta rótulos temporários (ini → 0) para respeitar o enunciado.
+
+sipser_machine(output_file)
+Implementa a parte da transformação quando a entrada é Sipser.
+Usa dispatch (antes a1) para organizar o redirecionamento, inverte algumas direções (conforme sua lógica original) e adiciona regras auxiliares.
+
+rotina_duplamente(input_file, output_file) e escreve_multiplas(...)
+Implementam a transformação quando a entrada é Duplamente Infinita.
+Criam os estados auxiliares scan0, scan1, scanHash, scanHashBlank, markEnd, returnStart, etc., gerando padrões que percorrem/ajustam a fita.
+
+substituir_quinta_palavra(...) e final_sipser(...)
+Pequenas rotinas de acabamento: ajustes do 5º token em casos específicos e inclusão de regras finais de borda para estados vistos.
+
+
+para rodar:
+python3 turing_translator.py entrada.in
